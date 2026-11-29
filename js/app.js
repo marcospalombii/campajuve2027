@@ -117,6 +117,49 @@
     });
   }
 
+  function inferMimeType(file) {
+    if (!file) return "";
+    if (file.type) return file.type;
+    const ext = String(file.name || "").split(".").pop().toLowerCase();
+    if (ext === "jpg" || ext === "jpeg") return "image/jpeg";
+    if (ext === "png") return "image/png";
+    if (ext === "pdf") return "application/pdf";
+    return "application/octet-stream";
+  }
+
+  async function ensureFileBase64(file, cachedBase64) {
+    if (cachedBase64) return cachedBase64;
+    if (!file) return "";
+    return await readFileAsBase64(file);
+  }
+
+  async function parseScriptResponse(response) {
+    if (!response.ok) {
+      throw new Error(`Error del servidor (${response.status}).`);
+    }
+    const text = await response.text();
+    if (!text) return { status: "ok" };
+
+    if (/^\s*<!doctype html|^\s*<html/i.test(text)) {
+      throw new Error("El servidor de Google Apps Script devolvió una página de error. Verificá que el Web App esté actualizado y autorizado.");
+    }
+
+    let parsed = null;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      return { status: "ok" };
+    }
+
+    if (parsed && (parsed.status === "error" || parsed.ok === false)) {
+      throw new Error(parsed.message || parsed.error || "El servidor no pudo procesar el envío.");
+    }
+    if (parsed && parsed.comprobanteError) {
+      throw new Error(parsed.comprobanteError);
+    }
+    return parsed || { status: "ok" };
+  }
+
   /* ================= 1. HIDRATAR CONFIGURACIÓN ================= */
   function hydrateConfig() {
     $$("[data-config]").forEach((el) => {
@@ -188,7 +231,7 @@
     });
   }
 
-  /* ================= 4. BOTONES DE COPIADO Y ACCESO A BECA ================= */
+  /* ================= 4. BOTONES DE COPIADO ================= */
   function initCopyButtons() {
     $$("[data-copy-target]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -199,15 +242,6 @@
         copyToClipboard(value, label);
       });
     });
-
-    const btnSelectBeca = $("#btnSelectBeca");
-    const modalidadPago = $("#modalidadPago");
-    if (btnSelectBeca && modalidadPago) {
-      btnSelectBeca.addEventListener("click", () => {
-        modalidadPago.value = "Solicitud de Beca / Fondo Solidario";
-        modalidadPago.dispatchEvent(new Event("change"));
-      });
-    }
   }
 
   /* ================= 5. LÓGICA DEL FORMULARIO ================= */
@@ -243,10 +277,8 @@
 
     const modalidadPago = $("#modalidadPago");
     const cuotasNoteBox = $("#cuotasNoteBox");
-    const becaNoteBox = $("#becaNoteBox");
     const comprobanteInput = $("#comprobanteArchivo");
     const comprobanteLabelText = $("#comprobanteLabelText");
-    const comprobanteReqStar = $("#comprobanteReqStar");
 
     fechaNacimiento.addEventListener("change", () => {
       const calculated = calculateAge(fechaNacimiento.value);
@@ -256,15 +288,12 @@
       }
     });
 
-    // Modalidad de pago (Pago total, En 2 cuotas, o Beca / Fondo Solidario)
+    // Modalidad de pago (Pago total o En 2 cuotas)
     function updatePaymentMode() {
       const val = modalidadPago.value;
-      const isBeca = val === "Solicitud de Beca / Fondo Solidario";
       const isCuotas = val.startsWith("En 2 cuotas");
 
       if (cuotasNoteBox) cuotasNoteBox.hidden = !isCuotas;
-      becaNoteBox.hidden = !isBeca;
-      comprobanteReqStar.hidden = isBeca;
 
       if (comprobanteLabelText) {
         if (isCuotas) {
@@ -274,10 +303,6 @@
         } else {
           comprobanteLabelText.textContent = "Comprobante de Pago (JPG, PNG o PDF · máx. 5 MB)";
         }
-      }
-
-      if (isBeca) {
-        setFieldError(comprobanteInput, "");
       }
     }
 
@@ -367,12 +392,6 @@
 
     tabInscripcion.addEventListener("click", () => activateTab("inscripcion"));
     tabSegundaCuota.addEventListener("click", () => activateTab("segunda_cuota"));
-
-    // Si hacen clic en "Solicitar apoyo" desde Fondo Solidario, asegurar pestaña de inscripción activa
-    const btnSelectBeca = $("#btnSelectBeca");
-    if (btnSelectBeca) {
-      btnSelectBeca.addEventListener("click", () => activateTab("inscripcion"));
-    }
   }
 
   function initSecondInstallmentForm() {
@@ -414,6 +433,12 @@
         return;
       }
 
+      if (file.size === 0) {
+        setFieldError(fileInput, "El archivo seleccionado está vacío. Elegí otro comprobante.");
+        fileInput.value = "";
+        return;
+      }
+
       if (file.size > maxBytes) {
         setFieldError(fileInput, `El archivo supera el máximo permitido de ${CAMPA_CONFIG.MAX_FILE_SIZE_MB} MB.`);
         fileInput.value = "";
@@ -421,11 +446,16 @@
       }
 
       setFieldError(fileInput, "");
-      state.cuota2File = file;
 
       try {
-        state.cuota2FileBase64 = await readFileAsBase64(file);
+        const base64 = await readFileAsBase64(file);
+        if (!base64) throw new Error("Archivo vacío");
+        state.cuota2File = file;
+        state.cuota2FileBase64 = base64;
       } catch {
+        state.cuota2File = null;
+        state.cuota2FileBase64 = "";
+        fileInput.value = "";
         setFieldError(fileInput, "No se pudo procesar el archivo. Intentá nuevamente.");
         return;
       }
@@ -526,31 +556,37 @@
       btnLabel.textContent = "Enviando comprobante...";
       btnSpinner.hidden = false;
 
-      const payload = {
-        tipoEnvio: "segunda_cuota",
-        rol: IS_ORGANIZER_PAGE ? "organizador" : "participante",
-        equipoOrganizador: IS_ORGANIZER_PAGE && $("#cuota2Equipo", form) ? $("#cuota2Equipo", form).value : "",
-        fechaRegistro: new Date().toISOString(),
-        codigoInscripcion: codigoEl.value.trim().toUpperCase() || "No informado",
-        nombreCompleto: nombreEl.value.trim(),
-        dni: dniEl.value.trim(),
-        modalidadPago: "2.ª cuota (enero 2027)",
-        comprobanteNombre: state.cuota2File.name,
-        comprobanteTipo: state.cuota2File.type,
-        comprobanteBase64: state.cuota2FileBase64
-      };
-
       const scriptUrl = getActiveScriptUrl();
       const isPlaceholderUrl = isPlaceholderScriptUrl(scriptUrl);
 
       try {
+        const cuota2Base64 = await ensureFileBase64(state.cuota2File, state.cuota2FileBase64);
+        if (!cuota2Base64) {
+          throw new Error("No se pudo leer el archivo del comprobante. Volvé a adjuntarlo e intentá nuevamente.");
+        }
+        state.cuota2FileBase64 = cuota2Base64;
+
+        const payload = {
+          tipoEnvio: "segunda_cuota",
+          rol: IS_ORGANIZER_PAGE ? "organizador" : "participante",
+          equipoOrganizador: IS_ORGANIZER_PAGE && $("#cuota2Equipo", form) ? $("#cuota2Equipo", form).value : "",
+          fechaRegistro: new Date().toISOString(),
+          codigoInscripcion: codigoEl.value.trim().toUpperCase() || "No informado",
+          nombreCompleto: nombreEl.value.trim(),
+          dni: dniEl.value.trim(),
+          modalidadPago: "2.ª cuota (enero 2027)",
+          comprobanteNombre: state.cuota2File.name,
+          comprobanteTipo: inferMimeType(state.cuota2File),
+          comprobanteBase64: cuota2Base64
+        };
+
         if (!isPlaceholderUrl) {
           const response = await fetch(scriptUrl, {
             method: "POST",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify(payload)
           });
-          if (!response.ok) throw new Error(`Error del servidor (${response.status})`);
+          await parseScriptResponse(response);
         } else {
           await new Promise((resolve) => setTimeout(resolve, 550));
         }
@@ -578,7 +614,10 @@
         panel.hidden = false;
         panel.scrollIntoView({ behavior: "smooth", block: "start" });
       } catch (err) {
-        globalErr.textContent = "No se pudo enviar el comprobante. Verificá tu conexión e intentá nuevamente.";
+        const msg = err && err.message && !/failed to fetch|networkerror/i.test(err.message)
+          ? err.message
+          : "No se pudo enviar el comprobante. Verificá tu conexión e intentá nuevamente.";
+        globalErr.textContent = msg;
         globalErr.hidden = false;
         console.error("Error enviando 2.ª cuota:", err);
       } finally {
@@ -624,6 +663,12 @@
         return;
       }
 
+      if (file.size === 0) {
+        setFieldError(fileInput, "El archivo seleccionado está vacío. Elegí otro comprobante.");
+        fileInput.value = "";
+        return;
+      }
+
       if (file.size > maxBytes) {
         setFieldError(fileInput, `El archivo supera el máximo permitido de ${CAMPA_CONFIG.MAX_FILE_SIZE_MB} MB.`);
         fileInput.value = "";
@@ -631,11 +676,16 @@
       }
 
       setFieldError(fileInput, "");
-      state.selectedFile = file;
 
       try {
-        state.selectedFileBase64 = await readFileAsBase64(file);
+        const base64 = await readFileAsBase64(file);
+        if (!base64) throw new Error("Archivo vacío");
+        state.selectedFile = file;
+        state.selectedFileBase64 = base64;
       } catch {
+        state.selectedFile = null;
+        state.selectedFileBase64 = "";
+        fileInput.value = "";
         setFieldError(fileInput, "No se pudo procesar el archivo. Intentá nuevamente.");
         return;
       }
@@ -755,11 +805,10 @@
       valid = false;
     }
 
-    // Comprobante obligatorio salvo en solicitud de beca
-    const isBeca = $("#modalidadPago", form).value === "Solicitud de Beca / Fondo Solidario";
+    // Comprobante obligatorio
     const comprobanteInput = $("#comprobanteArchivo", form);
-    if (!isBeca && !state.selectedFile) {
-      setFieldError(comprobanteInput, "Adjuntá tu comprobante de pago (JPG, PNG o PDF) o seleccioná Beca / Fondo Solidario.");
+    if (!state.selectedFile) {
+      setFieldError(comprobanteInput, "Adjuntá tu comprobante de pago (JPG, PNG o PDF).");
       valid = false;
     }
 
@@ -783,37 +832,43 @@
     const code = generateRegistrationCode();
     const participoSelected = $('input[name="participoCampa"]:checked', form);
 
-    const payload = {
-      tipoEnvio: "inscripcion_inicial",
-      rol: IS_ORGANIZER_PAGE ? "organizador" : "participante",
-      equipoOrganizador: IS_ORGANIZER_PAGE && $("#equipoOrganizador", form) ? $("#equipoOrganizador", form).value : "",
-      codigoInscripcion: code,
-      fechaRegistro: new Date().toISOString(),
-      nombreCompleto: $("#nombreCompleto", form).value.trim(),
-      fechaNacimiento: $("#fechaNacimiento", form).value,
-      edad: $("#edad", form).value.trim(),
-      dni: $("#dni", form).value.trim(),
-      telefono: $("#telefono", form).value.trim(),
-      tutorNombre: $("#tutorNombre", form).value.trim(),
-      tutorTelefono: $("#tutorTelefono", form).value.trim(),
-      parroquia: $("#parroquia", form).value.trim(),
-      localidad: $("#localidad", form).value.trim(),
-      participoCampa: participoSelected ? participoSelected.value : "",
-      obraSocialAfiliado: $("#obraSocialAfiliado", form).value.trim() || "No informada",
-      alergias: $("#alergias", form).value.trim() || "No",
-      alimentacionEspecial: $("#alimentacionEspecial", form).value.trim() || "Ninguna",
-      tratamientoMedicacion: $("#tratamientoMedicacion", form).value.trim() || "No",
-      modalidadPago: $("#modalidadPago", form).value,
-      becaDetalle: $("#becaDetalle", form).value.trim(),
-      comprobanteNombre: state.selectedFile ? state.selectedFile.name : "Sin comprobante",
-      comprobanteTipo: state.selectedFile ? state.selectedFile.type : "",
-      comprobanteBase64: state.selectedFileBase64 || ""
-    };
-
     const scriptUrl = getActiveScriptUrl();
     const isPlaceholderUrl = isPlaceholderScriptUrl(scriptUrl);
 
     try {
+      const fileBase64 = await ensureFileBase64(state.selectedFile, state.selectedFileBase64);
+      if (!state.selectedFile || !fileBase64) {
+        throw new Error("No se pudo leer el comprobante adjunto. Volvé a seleccionarlo e intentá nuevamente.");
+      }
+      state.selectedFileBase64 = fileBase64;
+
+      const payload = {
+        tipoEnvio: "inscripcion_inicial",
+        rol: IS_ORGANIZER_PAGE ? "organizador" : "participante",
+        equipoOrganizador: IS_ORGANIZER_PAGE && $("#equipoOrganizador", form) ? $("#equipoOrganizador", form).value : "",
+        codigoInscripcion: code,
+        fechaRegistro: new Date().toISOString(),
+        nombreCompleto: $("#nombreCompleto", form).value.trim(),
+        fechaNacimiento: $("#fechaNacimiento", form).value,
+        edad: $("#edad", form).value.trim(),
+        dni: $("#dni", form).value.trim(),
+        telefono: $("#telefono", form).value.trim(),
+        tutorNombre: $("#tutorNombre", form).value.trim(),
+        tutorTelefono: $("#tutorTelefono", form).value.trim(),
+        parroquia: $("#parroquia", form).value.trim(),
+        localidad: $("#localidad", form).value.trim(),
+        participoCampa: participoSelected ? participoSelected.value : "",
+        obraSocialAfiliado: $("#obraSocialAfiliado", form).value.trim() || "No informada",
+        alergias: $("#alergias", form).value.trim() || "No",
+        alimentacionEspecial: $("#alimentacionEspecial", form).value.trim() || "Ninguna",
+        tratamientoMedicacion: $("#tratamientoMedicacion", form).value.trim() || "No",
+        modalidadPago: $("#modalidadPago", form).value,
+        becaDetalle: "",
+        comprobanteNombre: state.selectedFile.name,
+        comprobanteTipo: inferMimeType(state.selectedFile),
+        comprobanteBase64: fileBase64
+      };
+
       if (!isPlaceholderUrl) {
         // Se usa text/plain para evitar preflight CORS en Google Apps Script Web Apps
         const response = await fetch(scriptUrl, {
@@ -824,9 +879,7 @@
           body: JSON.stringify(payload)
         });
 
-        if (!response.ok) {
-          throw new Error(`Error del servidor (${response.status})`);
-        }
+        await parseScriptResponse(response);
       } else {
         // Breve demora simulada en modo vista previa local
         await new Promise((resolve) => setTimeout(resolve, 650));
@@ -836,7 +889,10 @@
       saveRegistrationState(payload, isPlaceholderUrl);
       showConfirmation(payload, isPlaceholderUrl, { animateConfetti: true, scrollToPanel: true });
     } catch (err) {
-      globalErr.textContent = "Hubo un inconveniente al enviar tu inscripción. Verificá tu conexión a internet e intentá nuevamente.";
+      const msg = err && err.message && !/failed to fetch|networkerror/i.test(err.message)
+        ? err.message
+        : "Hubo un inconveniente al enviar tu inscripción. Verificá tu conexión a internet e intentá nuevamente.";
+      globalErr.textContent = msg;
       globalErr.hidden = false;
       console.error("Error enviando inscripción:", err);
     } finally {
@@ -956,7 +1012,6 @@
     const confirmCodeInline = $("#confirmCodeInline");
     const demoNotice = $("#confirmDemoNotice");
     const summary = $("#confirmSummary");
-    const btnWhatsapp = $("#btnWhatsappConfirm");
 
     confirmCode.textContent = data.codigoInscripcion;
     if (confirmCodeInline) confirmCodeInline.textContent = data.codigoInscripcion;
@@ -979,9 +1034,6 @@
     summary.innerHTML = summaryItems
       .map(([label, val]) => `<div><dt>${label}</dt><dd>${escapeHtml(val || "")}</dd></div>`)
       .join("");
-
-    const waMsg = `¡Hola! Me acabo de inscribir a ${CAMPA_CONFIG.EVENT_NAME}.\n• Código: ${data.codigoInscripcion}\n• Apellido y nombre: ${data.nombreCompleto}\n• Parroquia: ${data.parroquia}\n• Modalidad: ${data.modalidadPago}`;
-    btnWhatsapp.setAttribute("href", buildWhatsAppUrl(waMsg));
 
     // Precompletar código en 2.ª cuota si está vacío
     const cuota2Codigo = $("#cuota2Codigo");

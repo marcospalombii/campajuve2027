@@ -296,7 +296,7 @@
       </div>
     </section>
 
-    <!-- ================= 4. DATOS PRÁCTICOS, ARANCEL Y FONDO SOLIDARIO ================= -->
+    <!-- ================= 4. DATOS PRÁCTICOS Y ARANCEL ================= -->
     <section id="info-pago" class="section section-light">
       <div class="container">
         <div class="section-header">
@@ -390,26 +390,6 @@
             </div>
           </div>
         </div>
-
-        <!-- Fondo Solidario -->
-        <div class="solidarity-banner" role="region" aria-labelledby="solidarityTitle">
-          <div class="solidarity-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
-            </svg>
-          </div>
-          <div class="solidarity-content">
-            <h3 id="solidarityTitle">Fondo Solidario y Becas: ¡Que lo económico no sea un freno!</h3>
-            <p>
-              Si tenés dificultades para cubrir el arancel total o parcial, contamos con un <strong>Fondo Solidario</strong> sostenido por toda la comunidad. Al inscribirte, podés seleccionar la opción <em>“Solicitud de beca / apoyo solidario”</em> y el equipo se comunicará con vos con total reserva. También podés colaborar aportando a este fondo.
-            </p>
-          </div>
-          <div class="solidarity-action">
-            <a href="#inscripcion" class="btn btn-outline-brown" id="btnSelectBeca">
-              Solicitar apoyo
-            </a>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -485,10 +465,6 @@
               <strong>Recordatorio de 2.ª cuota:</strong> Guardá o sacale captura a tu código <strong><span id="confirmCodeInline">CJ27-XXXX</span></strong> para cargar el comprobante de enero 2027 desde la pestaña <em>“¿Ya te inscribiste? Cargá el comprobante de la 2.ª cuota”</em>.
             </div>
 
-            <p class="belen-priority-note belen-priority-confirm">
-              <strong>Nota sobre cupos:</strong> En caso de completarse los 70 lugares antes del cierre de inscripciones, se dará prioridad de participación a los jóvenes que integran la comunidad de Belén frente a inscriptos de otras comunidades.
-            </p>
-
             <div id="confirmDemoNotice" class="demo-notice" hidden>
               <strong>Modo vista previa:</strong> Todavía no se configuró una URL activa de Google Apps Script en <code>js/config.js</code>, por lo que esta inscripción se simuló localmente en tu navegador.
             </div>
@@ -496,9 +472,6 @@
             <dl class="confirm-summary" id="confirmSummary"></dl>
 
             <div class="confirm-actions">
-              <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-lg" id="btnWhatsappConfirm">
-                Enviar mi código por WhatsApp
-              </a>
               <button type="button" class="btn btn-outline-navy" id="btnGoToSegundaCuota">
                 Cargar comprobante de 2.ª cuota
               </button>
@@ -684,7 +657,6 @@
                   <option value="">Seleccioná una modalidad...</option>
                   <option value="Pago total">Pago total</option>
                   <option value="En 2 cuotas (1.ª cuota dic 2026 / 2.ª cuota ene 2027)">En 2 cuotas (1.ª cuota en diciembre 2026 y 2.ª cuota en enero 2027)</option>
-                  <option value="Solicitud de Beca / Fondo Solidario">Solicitud de Beca / Fondo Solidario</option>
                 </select>
                 <span class="field-error" aria-live="polite"></span>
               </div>
@@ -694,15 +666,6 @@
                 <div class="info-callout">
                   <strong>Pago en 2 cuotas:</strong> Subí ahora el comprobante de tu <strong>1.ª cuota (diciembre 2026)</strong>. Al confirmar, guardá o sacale captura a tu código <code>CJ27-XXXX</code> para cargar después el comprobante de la 2.ª cuota en enero 2027.
                 </div>
-              </div>
-
-              <!-- Nota contextual para beca -->
-              <div class="form-group span-2" id="becaNoteBox" hidden>
-                <div class="info-callout">
-                  <strong>Fondo Solidario:</strong> No necesitás adjuntar comprobante ahora. El equipo de coordinación se pondrá en contacto con vos por WhatsApp con total reserva para acompañarte.
-                </div>
-                <label for="becaDetalle" class="mt-sm">¿Querés contarnos brevemente tu situación? (Opcional)</label>
-                <textarea id="becaDetalle" name="becaDetalle" rows="2" placeholder="Ej.: Necesito beca parcial o facilidades de pago."></textarea>
               </div>
 
               <!-- Carga de comprobante -->
@@ -937,6 +900,19 @@
       </div>
     </div>
   </footer>
+
+  <!-- Botón flotante de WhatsApp -->
+  <a
+    href="https://wa.me/5493424790890"
+    target="_blank"
+    rel="noopener noreferrer"
+    class="whatsapp-float"
+    aria-label="Contactar por WhatsApp"
+  >
+    <svg class="whatsapp-float-icon" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+      <path d="M16.002 2.667C8.64 2.667 2.667 8.64 2.667 16.002c0 2.352.615 4.648 1.783 6.672L2.667 29.333l6.835-1.792a13.28 13.28 0 0 0 6.5 1.694h.005c7.36 0 13.326-5.973 13.326-13.333S23.362 2.667 16.002 2.667zm0 24.308h-.004a11.03 11.03 0 0 1-5.625-1.54l-.404-.24-4.056 1.064 1.083-3.954-.263-.419a10.99 10.99 0 0 1-1.691-5.884c0-6.082 4.948-11.03 11.035-11.03 2.946 0 5.715 1.148 7.798 3.232a10.96 10.96 0 0 1 3.229 7.802c-.002 6.082-4.95 11.03-11.03 11.03zm6.048-8.26c-.332-.166-1.961-.968-2.265-1.078-.304-.111-.525-.166-.746.166-.221.332-.857 1.078-1.05 1.3-.194.221-.387.249-.719.083-.332-.166-1.4-.516-2.667-1.646-.986-.88-1.652-1.967-1.845-2.299-.194-.332-.021-.511.145-.677.15-.149.332-.387.498-.581.166-.194.221-.332.332-.553.111-.221.055-.415-.028-.581-.083-.166-.746-1.798-1.023-2.462-.269-.646-.543-.559-.746-.569-.193-.01-.415-.012-.636-.012s-.581.083-.885.415c-.304.332-1.162 1.135-1.162 2.768s1.19 3.211 1.356 3.433c.166.221 2.341 3.575 5.672 5.013.792.342 1.411.547 1.893.7.795.253 1.519.217 2.091.132.638-.095 1.961-.802 2.238-1.576.277-.774.277-1.438.194-1.576-.083-.138-.304-.221-.636-.387z"/>
+    </svg>
+  </a>
 
   <!-- Toast de notificaciones (copiado, etc.) -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>

@@ -24,7 +24,7 @@ const CAMPA_CONFIG = {
 
   // Arancel y facilidades
   FEE_AMOUNT: "$100.000",
-  FEE_NOTE: "Podés abonar el total, en cuotas con seña inicial o solicitar apoyo del Fondo Solidario.",
+  FEE_NOTE: "Podés abonar el total o en 2 cuotas (diciembre 2026 y enero 2027).",
 
   // Datos de pago y transferencia
   PAYMENT_LINK: "https://mpago.la/REEMPLAZAR_LINK_DE_PAGO",
