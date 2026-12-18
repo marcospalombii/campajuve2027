@@ -805,12 +805,7 @@
       valid = false;
     }
 
-    // Comprobante obligatorio
-    const comprobanteInput = $("#comprobanteArchivo", form);
-    if (!state.selectedFile) {
-      setFieldError(comprobanteInput, "Adjuntá tu comprobante de pago (JPG, PNG o PDF).");
-      valid = false;
-    }
+    // Comprobante opcional en la inscripción inicial (puede reservar lugar y enviar por WhatsApp luego)
 
     return valid;
   }
@@ -836,11 +831,14 @@
     const isPlaceholderUrl = isPlaceholderScriptUrl(scriptUrl);
 
     try {
-      const fileBase64 = await ensureFileBase64(state.selectedFile, state.selectedFileBase64);
-      if (!state.selectedFile || !fileBase64) {
-        throw new Error("No se pudo leer el comprobante adjunto. Volvé a seleccionarlo e intentá nuevamente.");
+      let fileBase64 = "";
+      if (state.selectedFile) {
+        fileBase64 = await ensureFileBase64(state.selectedFile, state.selectedFileBase64);
+        if (!fileBase64) {
+          throw new Error("No se pudo leer el comprobante adjunto. Volvé a seleccionarlo e intentá nuevamente.");
+        }
+        state.selectedFileBase64 = fileBase64;
       }
-      state.selectedFileBase64 = fileBase64;
 
       const payload = {
         tipoEnvio: "inscripcion_inicial",
@@ -864,8 +862,8 @@
         tratamientoMedicacion: $("#tratamientoMedicacion", form).value.trim() || "No",
         modalidadPago: $("#modalidadPago", form).value,
         becaDetalle: "",
-        comprobanteNombre: state.selectedFile.name,
-        comprobanteTipo: inferMimeType(state.selectedFile),
+        comprobanteNombre: state.selectedFile ? state.selectedFile.name : "Pendiente / Por WhatsApp",
+        comprobanteTipo: state.selectedFile ? inferMimeType(state.selectedFile) : "",
         comprobanteBase64: fileBase64
       };
 

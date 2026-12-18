@@ -111,20 +111,16 @@ function getOrCreateDriveFolder_(ss) {
   const folderId = String(DRIVE_FOLDER_ID || "").trim();
   if (folderId) {
     try {
-      return DriveApp.getFolderById(folderId);
+      const candidate = DriveApp.getFileById(folderId);
+      if (candidate.getMimeType() === MimeType.FOLDER) {
+        return DriveApp.getFolderById(folderId);
+      }
+      // Si el ID corresponde a un archivo/planilla y no a una carpeta, usar carpeta junto a la planilla
     } catch (folderErr) {
       try {
-        const fileCheck = DriveApp.getFileById(folderId);
-        throw new Error(
-          `El ID configurado en DRIVE_FOLDER_ID (${folderId}) corresponde al archivo "${fileCheck.getName()}" (${fileCheck.getMimeType()}) y no a una carpeta de Google Drive. Copiá el ID desde la URL de la carpeta (drive.google.com/drive/folders/ID).`
-        );
-      } catch (fileErr) {
-        if (fileErr.message && fileErr.message.includes("DRIVE_FOLDER_ID")) {
-          throw fileErr;
-        }
-        throw new Error(
-          `No se pudo acceder a la carpeta de Drive (${folderId}). Verificá que el ID sea correcto y que tu cuenta de Google tenga permiso de editor: ${folderErr.message}`
-        );
+        return DriveApp.getFolderById(folderId);
+      } catch (e2) {
+        // Fallback automático a carpeta junto a la planilla
       }
     }
   }
@@ -208,42 +204,49 @@ function saveReceiptToDrive_(ss, data, tipoEnvio) {
   return {
     id: savedFile.getId(),
     name: savedFile.getName(),
-    url: savedFile.getUrl()
+    url: `https://drive.google.com/file/d/${savedFile.getId()}/view`
   };
 }
 
 function buildRowByHeaders_(headers, valuesMap) {
   return headers.map((header) => {
-    const h = normalizeText_(header);
-    if (h === "tipo de envio") return valuesMap.tipoEnvio || "";
+    const h = normalizeText_(header).replace(/[ªº]/g, "a");
+    if (h === "tipo de envio" || h.includes("tipo envio")) return valuesMap.tipoEnvio || "";
     if (h === "rol") return valuesMap.rol || "organizador";
     if (h.includes("equipo") || h.includes("area")) return valuesMap.equipoOrganizador || "";
     if (h.includes("codigo")) return valuesMap.codigoInscripcion || "";
-    if (h === "fecha de registro" || h === "fecha") return valuesMap.fechaRegistro || "";
     if (h.includes("ultima actualizacion") || h.includes("actualizacion")) return valuesMap.ultimaActualizacion || "";
-    if (h.includes("comprobante 2") || h.includes("segunda cuota") || h.includes("2.a cuota") || h.includes("2a cuota")) {
+    if (h === "fecha de registro" || h === "fecha" || h.includes("fecha y hora") || h.includes("marca temporal") || h.includes("timestamp") || h.includes("fecha registro")) {
+      return valuesMap.fechaRegistro || "";
+    }
+    if (h.includes("estado de pago") || h === "estado") {
+      return valuesMap.estadoPago || "";
+    }
+    if (h.includes("comprobante 2") || h.includes("segunda cuota") || h.includes("2.a cuota") || h.includes("2a cuota") || h.includes("cuota 2")) {
       return valuesMap.comprobante2 || "";
     }
-    if (h.includes("comprobante 1") || (h.includes("comprobante") && h.includes("total")) || h.includes("enlace comprobante")) {
+    if (h.includes("nombre de comprobante") || h.includes("archivo comprobante")) return valuesMap.comprobanteNombre || "";
+    if (h.includes("comprobante") || h.includes("enlace") || h.includes("link") || h.includes("drive")) {
       return valuesMap.comprobante1 || "";
     }
-    if (h.includes("nombre de comprobante")) return valuesMap.comprobanteNombre || "";
-    if (h.includes("modalidad")) return valuesMap.modalidadPago || "";
+    if (h.includes("modalidad") || h.includes("forma de pago")) return valuesMap.modalidadPago || "";
     if (h.includes("beca") || h.includes("solidario")) return valuesMap.becaDetalle || "";
-    if (h.includes("tutor") && (h.includes("numero") || h.includes("telefono") || h.includes("tel"))) return valuesMap.tutorTelefono || "";
+    if ((h.includes("tutor") || h.includes("padre") || h.includes("madre")) && (h.includes("numero") || h.includes("telefono") || h.includes("tel") || h.includes("cel") || h.includes("whatsapp"))) {
+      return valuesMap.tutorTelefono || "";
+    }
     if (h.includes("tutor") || h.includes("padre") || h.includes("madre")) return valuesMap.tutorNombre || "";
-    if (h.includes("apellido") || h.includes("nombre")) return valuesMap.nombreCompleto || "";
+    if (h.includes("apellido") || h.includes("nombre") || h.includes("organizador")) return valuesMap.nombreCompleto || "";
     if (h.includes("nacimiento")) return valuesMap.fechaNacimiento || "";
     if (h === "edad") return valuesMap.edad || "";
-    if (h === "dni") return valuesMap.dni || "";
-    if (h.includes("telefono") || h.includes("celular")) return valuesMap.telefono || "";
-    if (h.includes("parroquia")) return valuesMap.parroquia || "";
-    if (h.includes("localidad")) return valuesMap.localidad || "";
-    if (h.includes("participaste") || h.includes("participo")) return valuesMap.participoCampa || "";
-    if (h.includes("obra social")) return valuesMap.obraSocialAfiliado || "";
+    if (h === "dni" || h.includes("documento")) return valuesMap.dni || "";
+    if (h.includes("telefono") || h.includes("celular") || h.includes("whatsapp") || h.includes("nro")) return valuesMap.telefono || "";
+    if (h.includes("parroquia") || h.includes("comunidad") || h.includes("capilla") || h.includes("movimiento") || h.includes("grupo")) return valuesMap.parroquia || "";
+    if (h.includes("localidad") || h.includes("ciudad")) return valuesMap.localidad || "";
+    if (h.includes("participaste") || h.includes("participo") || h.includes("experiencia")) return valuesMap.participoCampa || "";
+    if (h.includes("obra social") || h.includes("afiliado") || h.includes("prepaga")) return valuesMap.obraSocialAfiliado || "";
     if (h.includes("alergi")) return valuesMap.alergias || "";
-    if (h.includes("alimentacion")) return valuesMap.alimentacionEspecial || "";
-    if (h.includes("tratamiento") || h.includes("medicacion")) return valuesMap.tratamientoMedicacion || "";
+    if (h.includes("alimenta") || h.includes("dieta") || h.includes("restriccion")) return valuesMap.alimentacionEspecial || "";
+    if (h.includes("tratamiento") || h.includes("medicacion") || h.includes("medicamento")) return valuesMap.tratamientoMedicacion || "";
     return "";
   });
 }
@@ -307,15 +310,19 @@ function doPost(e) {
     const headers = ensureSheetHeaders_(sheet);
     const nowFormatted = formatNow_();
 
-    let savedReceipt;
-    try {
-      savedReceipt = saveReceiptToDrive_(ss, data, tipoEnvio);
-    } catch (driveErr) {
-      return jsonResponse_({
-        ok: false,
-        status: "error",
-        message: "Error al guardar el comprobante en Google Drive: " + driveErr.message
-      });
+    const hasReceipt = Boolean(String(data.comprobanteBase64 || "").trim());
+    let savedReceipt = { id: "", name: "", url: "Pendiente / Por WhatsApp" };
+
+    if (hasReceipt || tipoEnvio === "segunda_cuota") {
+      try {
+        savedReceipt = saveReceiptToDrive_(ss, data, tipoEnvio);
+      } catch (driveErr) {
+        return jsonResponse_({
+          ok: false,
+          status: "error",
+          message: "Error al guardar el comprobante en Google Drive: " + driveErr.message
+        });
+      }
     }
 
     if (tipoEnvio === "segunda_cuota") {
@@ -374,12 +381,19 @@ function doPost(e) {
       });
     }
 
+    const estadoPago = !hasReceipt
+      ? "Pendiente / Por WhatsApp"
+      : String(data.modalidadPago || "").toLowerCase().includes("2 cuotas")
+        ? "1.ª cuota abonada"
+        : "Abonado / A revisar";
+
     const rowInitial = buildRowByHeaders_(headers, {
       tipoEnvio: tipoEnvio,
       rol: rol,
       equipoOrganizador: data.equipoOrganizador || "",
       codigoInscripcion: data.codigoInscripcion || "",
-      fechaRegistro: data.fechaRegistro || nowFormatted,
+      fechaRegistro: nowFormatted,
+      estadoPago: estadoPago,
       nombreCompleto: data.nombreCompleto || "",
       fechaNacimiento: data.fechaNacimiento || "",
       edad: data.edad || "",

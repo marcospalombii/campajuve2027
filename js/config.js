@@ -6,7 +6,7 @@
  * bancarios, enlaces y la conexión con Google Sheets sin tocar el resto del código.
  */
 
-const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEATClmhshNjMZrc3mInZ8FoKrbnKw56mWFS2__PkUXKsTBwGEW1wWLBhJZQ66RsAc/exec";
+const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby3gXxRKDbjYTD_YfXUhpcd5EFGJKY64QDjdQ3Y1weUE3BNJuh8Bhx5QiVECJG7v6fa/exec";
 const ORGANIZADORES_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxgVErmcuEvc03SdjS50FDpopZstp52WsUQlVP2t3X3KJ6GVicDiwXsGBTUCsYSqzxMAg/exec";
 
 const CAMPA_CONFIG = {
@@ -18,13 +18,13 @@ const CAMPA_CONFIG = {
   // Datos del evento
   EVENT_NAME: "Campa Juve 2027 — 9.ª Edición",
   EVENT_DATES: "Del 5 al 8 de febrero de 2027",
-  EVENT_LOCATION: "Casa de Retiro Padre Lamy · Colastiné Norte, Santa Fe",
+  EVENT_LOCATION: "Casa de Retiro Padre Lamy · Oro Verde, Entre Rios",
   GOOGLE_MAPS_URL: "https://www.google.com/maps/search/?api=1&query=Casa+de+Retiro+Padre+Lamy,+Colastin%C3%A9+Norte,+Santa+Fe,+Argentina",
   AGE_RANGE: "Jóvenes entre 15 a 25 años",
 
   // Arancel y facilidades
   FEE_AMOUNT: "$100.000",
-  FEE_NOTE: "Podés abonar el total o en 2 cuotas (diciembre 2026 y enero 2027).",
+  FEE_NOTE: "Podés abonar el total o en 2 cuotas: Cuota 1: 18 de diciembre / Cuota 2: 22 de enero",
 
   // Datos de pago y transferencia
   PAYMENT_LINK: "https://mpago.la/REEMPLAZAR_LINK_DE_PAGO",

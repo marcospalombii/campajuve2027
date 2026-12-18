@@ -127,7 +127,7 @@
                 <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
                 <circle cx="12" cy="10" r="3"/>
               </svg>
-              <span class="hero-location-text" data-config="EVENT_LOCATION">Casa de Retiro Padre Lamy · Colastiné Norte, Santa Fe</span>
+              <span class="hero-location-text" data-config="EVENT_LOCATION">Casa de Retiro Padre Lamy · Oro Verde, Entre Rios</span>
             </div>
 
             <a
@@ -356,7 +356,10 @@
             <div class="price-box">
               <span class="price-label">Costo total</span>
               <div class="price-value" data-config="FEE_AMOUNT">$100.000</div>
-              <p class="price-note" data-config="FEE_NOTE">Posibilidad de abonar en cuotas o con seña inicial.</p>
+              <p class="price-note">Podés abonar el total o en 2 cuotas: <strong>Cuota&nbsp;1</strong>: 18 de diciembre / <strong>Cuota&nbsp;2</strong>: 22 de enero</p>
+              <div class="price-family-discount">
+                Descuento para miembros de la misma familia: <strong>$90.000 c/u</strong>
+              </div>
             </div>
 
             <div class="bank-details">
@@ -657,6 +660,7 @@
                   <option value="">Seleccioná una modalidad...</option>
                   <option value="Pago total">Pago total</option>
                   <option value="En 2 cuotas (1.ª cuota dic 2026 / 2.ª cuota ene 2027)">En 2 cuotas (1.ª cuota en diciembre 2026 y 2.ª cuota en enero 2027)</option>
+                  <option value="Pago pendiente / Enviar por WhatsApp">Pago pendiente / Enviar comprobante por WhatsApp</option>
                 </select>
                 <span class="field-error" aria-live="polite"></span>
               </div>
@@ -664,15 +668,14 @@
               <!-- Nota contextual para 2 cuotas -->
               <div class="form-group span-2" id="cuotasNoteBox" hidden>
                 <div class="info-callout">
-                  <strong>Pago en 2 cuotas:</strong> Subí ahora el comprobante de tu <strong>1.ª cuota (diciembre 2026)</strong>. Al confirmar, guardá o sacale captura a tu código <code>CJ27-XXXX</code> para cargar después el comprobante de la 2.ª cuota en enero 2027.
+                  <strong>Pago en 2 cuotas:</strong> Subí ahora el comprobante de tu <strong>1.ª cuota (diciembre 2026)</strong> o reservalo y envialo por WhatsApp. Al confirmar, guardá o sacale captura a tu código <code>CJ27-XXXX</code> para cargar después el comprobante de la 2.ª cuota en enero 2027.
                 </div>
               </div>
 
               <!-- Carga de comprobante -->
               <div class="form-group span-2" id="comprobanteGroup">
                 <label for="comprobanteArchivo">
-                  <span id="comprobanteLabelText">Comprobante de Pago (JPG, PNG o PDF · máx. 5 MB)</span>
-                  <span class="req" id="comprobanteReqStar">*</span>
+                  <span id="comprobanteLabelText">Comprobante de Pago — Opcional (JPG, PNG o PDF · máx. 5 MB)</span>
                 </label>
 
                 <div class="upload-zone" id="uploadZone">
@@ -689,7 +692,7 @@
                       <polyline points="17 8 12 3 7 8"/>
                       <line x1="12" y1="3" x2="12" y2="15"/>
                     </svg>
-                    <p><strong>Tocá para subir</strong> o arrastrá tu comprobante acá</p>
+                    <p><strong>Tocá para subir</strong> o arrastrá tu comprobante acá (opcional)</p>
                     <span>Formatos permitidos: JPG, PNG o PDF</span>
                   </div>
 
@@ -705,6 +708,9 @@
                     </button>
                   </div>
                 </div>
+                <small class="field-hint">
+                  Podés reservar tu lugar sin subir el comprobante ahora. Cuando realices el pago más adelante, envialo por WhatsApp al <strong>+54 9 3424 79-0890</strong>.
+                </small>
                 <span class="field-error" aria-live="polite"></span>
               </div>
             </div>
